@@ -129,9 +129,7 @@ return {
 
       return {
         ensure_installed = {
-          "lua_ls", "clangd", "bashls", "cssls", "tailwindcss",
-          "html", "ts_ls", "jsonls", "marksman", "pyright",
-          "sqlls", "vimls", "emmet_ls", "eslint",
+                "marksman", 
         },
         handlers = handlers,
       }
