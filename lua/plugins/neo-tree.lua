@@ -7,29 +7,13 @@ return {
       "MunifTanjim/nui.nvim",
       "nvim-tree/nvim-web-devicons",
     },
-  },
-  {
-    "antosha417/nvim-lsp-file-operations",
-    dependencies = {
-      "nvim-lua/plenary.nvim",
-      "nvim-neo-tree/neo-tree.nvim", -- makes sure that this loads after Neo-tree.
-    },
     keys = {
       { "<leader>e", "<cmd>Neotree toggle<cr>", desc = "Toggle NeoTree" },
+      { "<leader>ns", "<cmd>Neotree document_symbols show<cr>", desc = "Toggle Document_symbols" },
     },
     config = function()
-      require("window-picker").setup({
-        filter_rules = {
-          include_current_win = true,
-          autoselect_one = true,
-          bo = {
-            filetype = { "neo-tree", "neo-tree-popup", "notify" },
-            buftype = { "terminal", "quickfix" },
-          },
-        },
-      })
-      require("lsp-file-operations").setup()
       require("neo-tree").setup({
+        sources = {"buffer", "filesystem", "git_status", "document_symbols"},
         close_if_last_window = false,
         popup_border_style = "rounded",
         enable_git_status = true,
@@ -37,7 +21,6 @@ return {
         open_files_do_not_replace_types = { "terminal", "trouble", "qf" },
         open_files_using_relative_paths = false,
         sort_case_insensitive = false,
-        sort_function = nil,
         default_component_configs = {
           container = { enable_character_fade = true },
           indent = {
@@ -56,17 +39,6 @@ return {
             folder_open = "",
             folder_empty = "󰜌",
             folder_empty_open = "󰜌",
-            provider = function(icon, node, state)
-              if node.type == "file" or node.type == "terminal" then
-                local success, web_devicons = pcall(require, "nvim-web-devicons")
-                local name = node.type == "terminal" and "terminal" or node.name
-                if success then
-                  local devicon, hl = web_devicons.get_icon(name)
-                  icon.text = devicon or icon.text
-                  icon.highlight = hl or icon.highlight
-                end
-              end
-            end,
             default = "*",
             highlight = "NeoTreeFileIcon",
           },
@@ -236,6 +208,27 @@ return {
           },
         },
       })
+    end
+  },
+  {
+    "antosha417/nvim-lsp-file-operations",
+    dependencies = {
+      "nvim-lua/plenary.nvim",
+      "nvim-neo-tree/neo-tree.nvim", -- makes sure that this loads after Neo-tree.
+    },
+    config = function()
+      require("window-picker").setup({
+    hint = 'floating-letter',
+        filter_rules = {
+          include_current_win = true,
+          autoselect_one = true,
+          bo = {
+            filetype = { "neo-tree", "neo-tree-popup", "notify" },
+            buftype = { "terminal", "quickfix" },
+          },
+        },
+      })
+      require("lsp-file-operations").setup()
     end,
   },
   {

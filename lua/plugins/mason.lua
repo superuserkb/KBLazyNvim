@@ -13,14 +13,17 @@ return {
         },
       },
     },
+    config = function()
+      require("mason").setup()
+    end,
   },
 
-  -- Mason LSPconfig integration
+  -- Mason LSP setup (for Neovim 0.11+)
   {
     "williamboman/mason-lspconfig.nvim",
     lazy = false,
     dependencies = {
-      { "williamboman/mason.nvim" },
+      "williamboman/mason.nvim",
       "neovim/nvim-lspconfig",
     },
     opts = function()
@@ -28,14 +31,12 @@ return {
       capabilities.textDocument.completion.completionItem.snippetSupport = true
 
       local navic = require("nvim-navic")
-      local lspconfig = require("lspconfig")
 
       local on_attach = function(client, bufnr)
         if client.supports_method("textDocument/documentSymbol") then
           navic.attach(client, bufnr)
         end
 
-        -- Document Highlighting
         if client.server_capabilities.documentHighlightProvider then
           vim.api.nvim_create_augroup("lsp_document_highlight", { clear = true })
           vim.api.nvim_create_autocmd("CursorHold", {
@@ -51,87 +52,30 @@ return {
         end
       end
 
-      local handlers = {
-        function(server_name)
-          lspconfig[server_name].setup({
-            capabilities = capabilities,
-            on_attach = on_attach,
-            flags = {
-              debounce_text_changes = 150,
-            },
-          })
-        end,
+      local servers = { "pyright", "marksman" }
 
-        ["tailwindcss"] = function()
-          lspconfig.tailwindcss.setup({
-            capabilities = capabilities,
-            on_attach = on_attach,
-            flags = { debounce_text_changes = 150 },
-            settings = {
-              tailwindCSS = {
-                experimental = {
-                  classRegex = {
-                    { "class\\s*=\\s*\"([^\"]*)\"",     1 },
-                    { "className\\s*=\\s*\"([^\"]*)\"", 1 },
-                    { "tw\\`([^`]*)\\`",                1 },
-                    { "cn\\(([^)]*)\\)",                1 },
-                  },
-                },
-              },
-            },
-            filetypes = {
-              "html", "javascript", "typescript", "javascriptreact",
-              "typescriptreact", "svelte", "vue", "php", "blade",
-            },
-            root_dir = lspconfig.util.root_pattern(
-              "tailwind.config.js", "tailwind.config.ts", "postcss.config.js",
-              "package.json", ".git"
-            ),
-          })
-        end,
+      -- Register each server with the new vim.lsp.config API
+      for _, server in ipairs(servers) do
+        vim.lsp.config[server] = {
+          capabilities = capabilities,
+          on_attach = on_attach,
+        }
+      end
 
-        ["lua_ls"] = function()
-          lspconfig.lua_ls.setup({
-            capabilities = capabilities,
-            on_attach = on_attach,
-            flags = { debounce_text_changes = 150 },
-            settings = {
-              Lua = {
-                diagnostics = {
-                  globals = { "vim" },
-                },
-                workspace = {
-                  library = vim.api.nvim_get_runtime_file("", true),
-                  checkThirdParty = false,
-                },
-                telemetry = { enable = false },
-              },
-            },
-          })
-        end,
-        ["emmet_ls"] = function()
-          require("lspconfig").emmet_ls.setup({
-            capabilities = capabilities,
-            on_attach = on_attach,
-            filetypes = {
-              "html", "css", "scss", "javascriptreact", "typescriptreact", "vue", "svelte", "xml"
-            },
-            init_options = {
-              html = {
-                options = {
-                  ["bem.enabled"] = true,
-                },
-              },
-            },
-          })
-        end,
+      -- Manual clangd setup for Termux (installed via pkg)
+      vim.lsp.config.clangd = {
+        cmd = { "clangd" },
+        filetypes = { "c", "cpp", "objc", "objcpp" },
+        root_dir = vim.fs.root(0, { "compile_commands.json", ".git" }),
+        capabilities = capabilities,
+        on_attach = on_attach,
       }
 
+      -- Start LSP automatically
+      vim.lsp.enable({ "pyright", "marksman", "clangd" })
+
       return {
-        ensure_installed = {
-                "marksman", 
-        },
-        handlers = handlers,
+        ensure_installed = servers,
       }
     end,
   },
